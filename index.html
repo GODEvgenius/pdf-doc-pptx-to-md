@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarkItDown - Universal Web Converter</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Highlight.js for Syntax Highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <span class="logo-icon">✍️</span>
+                <div class="logo-text">
+                    <h1>MarkItDown</h1>
+                    <p class="subtitle">Convert any document to Markdown for LLMs</p>
+                </div>
+            </div>
+            <div class="header-badge">
+                <span class="status-dot"></span> Local Server Active
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="app-main">
+            <!-- Left Side: Configuration & Upload -->
+            <section class="config-pane">
+                <form id="convert-form" onsubmit="return false;">
+                    <!-- Drop Zone -->
+                    <div class="card upload-card">
+                        <div class="drop-zone" id="drop-zone">
+                            <input type="file" id="file-input" name="file" required>
+                            <div class="drop-zone-content">
+                                <div class="upload-icon">📂</div>
+                                <h3>Drag & drop your file here</h3>
+                                <p>PDF, Word, Excel, PPTX, HTML, Images, Audio, ZIP, etc.</p>
+                                <span class="btn-browse">Or browse files</span>
+                            </div>
+                        </div>
+                        <div class="selected-file-info" id="file-info" style="display: none;">
+                            <span class="file-icon">📄</span>
+                            <div class="file-details">
+                                <span id="file-name" class="file-name">document.pdf</span>
+                                <span id="file-size" class="file-size">2.4 MB</span>
+                            </div>
+                            <button type="button" id="remove-file-btn" class="btn-remove-file" title="Remove file">✕</button>
+                        </div>
+                    </div>
+
+                    <!-- Options Card -->
+                    <div class="card options-card">
+                        <div class="card-header">
+                            <h2>Options & Integrations</h2>
+                        </div>
+                        
+                        <!-- Plugins Toggle -->
+                        <div class="option-row">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="enable-plugins" name="enable_plugins">
+                                <span class="slider"></span>
+                            </label>
+                            <div class="option-label">
+                                <span class="title">Enable Plugins</span>
+                                <span class="desc">Enable 3rd-party community plugins</span>
+                            </div>
+                        </div>
+
+                        <hr class="divider">
+
+                        <!-- Table Analysis Toggle -->
+                        <div class="option-row">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="table-analysis" name="table_analysis" checked>
+                                <span class="slider"></span>
+                            </label>
+                            <div class="option-label">
+                                <span class="title">Analyze & Convert Tables</span>
+                                <span class="desc">Convert tables in PDF and Word files into Markdown tables</span>
+                            </div>
+                        </div>
+
+                        <hr class="divider">
+
+                        <!-- LLM (AI Descriptions) Collapsible -->
+                        <details class="collapsible-section" id="llm-section">
+                            <summary class="section-title">
+                                <span>🤖 LLM (Image Description & OCR)</span>
+                                <span class="arrow">▼</span>
+                            </summary>
+                            <div class="section-content">
+                                <div class="option-row">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="llm-enabled" name="llm_enabled">
+                                        <span class="slider"></span>
+                                    </label>
+                                    <div class="option-label">
+                                        <span class="title">Enable LLM Vision / Transcription</span>
+                                        <span class="desc">Describe images and transcribe audio using LLMs</span>
+                                    </div>
+                                </div>
+                                <div class="llm-inputs hidden-inputs" id="llm-inputs-container">
+                                    <div class="input-group">
+                                        <label for="llm-api-key">OpenAI API Key</label>
+                                        <input type="password" id="llm-api-key" placeholder="sk-proj-...">
+                                    </div>
+                                    <div class="input-group">
+                                        <label for="llm-model">Model</label>
+                                        <input type="text" id="llm-model" value="gpt-4o">
+                                    </div>
+                                    <div class="input-group">
+                                        <label for="llm-prompt">Custom Vision Prompt</label>
+                                        <textarea id="llm-prompt" placeholder="Optional. E.g. Describe this image in detail..."></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </details>
+
+                        <hr class="divider">
+
+                        <!-- Azure Document Intelligence Collapsible -->
+                        <details class="collapsible-section" id="docintel-section">
+                            <summary class="section-title">
+                                <span>☁️ Azure Document Intelligence</span>
+                                <span class="arrow">▼</span>
+                            </summary>
+                            <div class="section-content">
+                                <div class="option-row">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="docintel-enabled" name="docintel_enabled">
+                                        <span class="slider"></span>
+                                    </label>
+                                    <div class="option-label">
+                                        <span class="title">Use Document Intelligence</span>
+                                        <span class="desc">Cloud-based premium PDF layout extraction</span>
+                                    </div>
+                                </div>
+                                <div class="docintel-inputs hidden-inputs" id="docintel-inputs-container">
+                                    <div class="input-group">
+                                        <label for="docintel-endpoint">Endpoint URI</label>
+                                        <input type="text" id="docintel-endpoint" placeholder="https://<your-resource-name>.cognitiveservices.azure.com/">
+                                    </div>
+                                    <div class="input-group">
+                                        <label for="docintel-credential">API Key / Credential</label>
+                                        <input type="password" id="docintel-credential" placeholder="Azure Cognitive Services Key">
+                                    </div>
+                                </div>
+                            </div>
+                        </details>
+
+                        <hr class="divider">
+
+                        <!-- Azure Content Understanding Collapsible -->
+                        <details class="collapsible-section" id="cu-section">
+                            <summary class="section-title">
+                                <span>🧠 Azure Content Understanding</span>
+                                <span class="arrow">▼</span>
+                            </summary>
+                            <div class="section-content">
+                                <div class="option-row">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="cu-enabled" name="cu_enabled">
+                                        <span class="slider"></span>
+                                    </label>
+                                    <div class="option-label">
+                                        <span class="title">Use Content Understanding</span>
+                                        <span class="desc">Advanced multimodal field extraction & structured front matter</span>
+                                    </div>
+                                </div>
+                                <div class="cu-inputs hidden-inputs" id="cu-inputs-container">
+                                    <div class="input-group">
+                                        <label for="cu-endpoint">Endpoint URI</label>
+                                        <input type="text" id="cu-endpoint" placeholder="https://<your-resource-name>.cognitiveservices.azure.com/">
+                                    </div>
+                                    <div class="input-group">
+                                        <label for="cu-credential">API Key / Credential</label>
+                                        <input type="password" id="cu-credential" placeholder="Azure Cognitive Services Key">
+                                    </div>
+                                    <div class="input-group">
+                                        <label for="cu-analyzer-id">Analyzer ID (Optional)</label>
+                                        <input type="text" id="cu-analyzer-id" placeholder="e.g. prebuilt-documentSearch or custom-invoice-analyzer">
+                                    </div>
+                                </div>
+                        </details>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="convert-btn" class="btn-primary" disabled>
+                        <span>Convert to Markdown</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Right Side: Live Preview & Actions -->
+            <section class="preview-pane">
+                <div class="card preview-card">
+                    <!-- Tab Headers / Control Bar -->
+                    <div class="preview-header">
+                        <div class="tabs">
+                            <button type="button" class="tab-btn active" data-tab="rendered">Preview</button>
+                            <button type="button" class="tab-btn" data-tab="raw">Raw Markdown</button>
+                        </div>
+                        <div class="action-buttons">
+                            <button type="button" id="copy-btn" class="btn-secondary" title="Copy markdown to clipboard" disabled>
+                                📋 Copy
+                            </button>
+                            <button type="button" id="download-btn" class="btn-secondary btn-download" title="Download markdown file" disabled>
+                                💾 Download
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tab Contents -->
+                    <div class="preview-body">
+                        <!-- Idle State -->
+                        <div class="idle-state" id="idle-state">
+                            <div class="idle-graphic">⚡</div>
+                            <h3>Ready to Convert</h3>
+                            <p>Upload a document and click "Convert to Markdown" to view results here.</p>
+                        </div>
+
+                        <!-- Loading State -->
+                        <div class="loading-state" id="loading-state" style="display: none;">
+                            <div class="spinner"></div>
+                            <h3>Converting Document...</h3>
+                            <p>This may take a moment depending on the file size and enabled AI engines.</p>
+                        </div>
+
+                        <!-- Error State -->
+                        <div class="error-state" id="error-state" style="display: none;">
+                            <div class="error-icon">⚠️</div>
+                            <h3>Conversion Failed</h3>
+                            <p id="error-msg">An unexpected error occurred during processing.</p>
+                        </div>
+
+                        <!-- Rendered Markdown Tab -->
+                        <div class="tab-content" id="tab-rendered" style="display: none;">
+                            <div class="markdown-body" id="rendered-content"></div>
+                        </div>
+
+                        <!-- Raw Markdown Code Tab -->
+                        <div class="tab-content" id="tab-raw" style="display: none;">
+                            <pre><code class="language-markdown" id="raw-content"></code></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <!-- Client-side Document Conversion CDNs -->
+    <script src="https://unpkg.com/turndown/dist/turndown.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    
+    <script src="index.js"></script>
+</body>
+</html>
