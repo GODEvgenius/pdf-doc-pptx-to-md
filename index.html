@@ -3,241 +3,500 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MarkItDown - Universal Web Converter</title>
-    
+    <title>MarkItDown — Universal Document to Markdown Converter</title>
+    <meta name="description" content="Convert PDF, Word, Excel, PPTX, HTML and more to clean Markdown for LLMs. Fast client-side processing — your files never leave your browser.">
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    
-    <!-- Highlight.js for Syntax Highlighting -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Highlight.js theme -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
-    
+
     <link rel="stylesheet" href="index.css">
 </head>
 <body>
+    <!-- Animated background blobs -->
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+    <div class="bg-blob blob-3"></div>
+
     <div class="app-container">
-        <!-- Header -->
+
+        <!-- ───── HEADER ───── -->
         <header class="app-header">
             <div class="header-logo">
-                <span class="logo-icon">✍️</span>
+                <div class="logo-icon-wrap">
+                    <span class="logo-emoji">✍️</span>
+                </div>
                 <div class="logo-text">
                     <h1>MarkItDown</h1>
-                    <p class="subtitle">Convert any document to Markdown for LLMs</p>
+                    <p class="subtitle">Universal Document → Markdown Converter</p>
                 </div>
             </div>
-            <div class="header-badge">
-                <span class="status-dot"></span> Local Server Active
+            <div class="header-right">
+                <div class="format-chips" aria-label="Supported formats">
+                    <span class="chip">PDF</span>
+                    <span class="chip">DOCX</span>
+                    <span class="chip">XLSX</span>
+                    <span class="chip">PPTX</span>
+                    <span class="chip">HTML</span>
+                    <span class="chip chip-more">+more</span>
+                </div>
+                <div class="header-badge">
+                    <span class="status-dot"></span>
+                    <span>Client-Side</span>
+                </div>
             </div>
         </header>
 
-        <!-- Main Workspace -->
+        <!-- ───── MODE NAVIGATION ───── -->
+        <nav class="mode-nav" id="mode-nav" aria-label="Conversion mode">
+            <button type="button" class="mode-tab active" data-mode="convert" id="mode-convert-btn">
+                <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span class="mode-label">File Convert</span>
+            </button>
+            <button type="button" class="mode-tab" data-mode="law" id="mode-law-btn">
+                <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="3" cy="6" r="1" fill="currentColor"/><circle cx="3" cy="12" r="1" fill="currentColor"/><circle cx="3" cy="18" r="1" fill="currentColor"/></svg>
+                <span class="mode-label">MD-Law</span>
+            </button>
+            <button type="button" class="mode-tab" data-mode="filebase" id="mode-filebase-btn">
+                <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span class="mode-label">MD-File-Base</span>
+            </button>
+            <div class="mode-combo-divider"></div>
+            <button type="button" class="mode-tab mode-combo" data-mode="law+filebase" id="mode-combo-btn" title="Parse law &amp; save to folder">
+                <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><path d="M3 17l2 2 4-4"/></svg>
+                <span class="mode-label">Law + Save</span>
+            </button>
+        </nav>
+
+        <!-- ───── MAIN WORKSPACE ───── -->
         <main class="app-main">
-            <!-- Left Side: Configuration & Upload -->
+
+            <!-- LEFT: Config / Upload -->
             <section class="config-pane">
-                <form id="convert-form" onsubmit="return false;">
-                    <!-- Drop Zone -->
-                    <div class="card upload-card">
-                        <div class="drop-zone" id="drop-zone">
-                            <input type="file" id="file-input" name="file" required>
-                            <div class="drop-zone-content">
-                                <div class="upload-icon">📂</div>
-                                <h3>Drag & drop your file here</h3>
-                                <p>PDF, Word, Excel, PPTX, HTML, Images, Audio, ZIP, etc.</p>
-                                <span class="btn-browse">Or browse files</span>
-                            </div>
-                        </div>
-                        <div class="selected-file-info" id="file-info" style="display: none;">
-                            <span class="file-icon">📄</span>
-                            <div class="file-details">
-                                <span id="file-name" class="file-name">document.pdf</span>
-                                <span id="file-size" class="file-size">2.4 MB</span>
-                            </div>
-                            <button type="button" id="remove-file-btn" class="btn-remove-file" title="Remove file">✕</button>
-                        </div>
-                    </div>
 
-                    <!-- Options Card -->
-                    <div class="card options-card">
+                <!-- ═══════ FILE CONVERT MODE ═══════ -->
+                <div class="mode-panel" id="panel-convert">
+                    <form id="convert-form" onsubmit="return false;">
+
+                        <!-- Drop Zone Card -->
+                        <div class="card upload-card">
+                            <div class="drop-zone" id="drop-zone">
+                                <input type="file" id="file-input" name="file" aria-label="Upload file" required>
+                                <div class="drop-zone-content">
+                                    <div class="upload-icon-wrap">
+                                        <svg class="upload-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                            <polyline points="17 8 12 3 7 8"/>
+                                            <line x1="12" y1="3" x2="12" y2="15"/>
+                                        </svg>
+                                    </div>
+                                    <h3>Drop your document here</h3>
+                                    <p>PDF, Word, Excel, PPTX, HTML, Images, Audio &amp; more</p>
+                                    <span class="btn-browse">Browse Files</span>
+                                </div>
+                            </div>
+
+                            <div class="selected-file-info" id="file-info" style="display: none;">
+                                <div class="file-icon-wrap">
+                                    <span class="file-icon" id="file-type-icon">📄</span>
+                                </div>
+                                <div class="file-details">
+                                    <span id="file-name" class="file-name">document.pdf</span>
+                                    <span id="file-size" class="file-size">2.4 MB</span>
+                                </div>
+                                <button type="button" id="remove-file-btn" class="btn-remove-file" title="Remove file" aria-label="Remove file">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Options Card -->
+                        <div class="card options-card">
+                            <div class="card-header">
+                                <h2>Options &amp; Integrations</h2>
+                            </div>
+
+                            <!-- Table Analysis Toggle -->
+                            <div class="option-row">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="table-analysis" name="table_analysis" checked>
+                                    <span class="slider"></span>
+                                </label>
+                                <div class="option-label">
+                                    <span class="title">Analyze &amp; Convert Tables</span>
+                                    <span class="desc">Convert tables in PDF and Word files into Markdown tables</span>
+                                </div>
+                            </div>
+
+                            <hr class="divider">
+
+                            <!-- LLM Collapsible -->
+                            <details class="collapsible-section" id="llm-section">
+                                <summary class="section-title">
+                                    <span class="section-title-inner">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                        LLM (Image Description &amp; OCR)
+                                    </span>
+                                    <svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                </summary>
+                                <div class="section-content">
+                                    <div class="option-row">
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" id="llm-enabled" name="llm_enabled">
+                                            <span class="slider"></span>
+                                        </label>
+                                        <div class="option-label">
+                                            <span class="title">Enable LLM Vision / Transcription</span>
+                                            <span class="desc">Describe images and transcribe audio using LLMs</span>
+                                        </div>
+                                    </div>
+                                    <div class="llm-inputs hidden-inputs" id="llm-inputs-container">
+                                        <div class="input-group">
+                                            <label for="llm-api-key">OpenAI API Key</label>
+                                            <input type="password" id="llm-api-key" placeholder="sk-proj-...">
+                                        </div>
+                                        <div class="input-group">
+                                            <label for="llm-model">Model</label>
+                                            <input type="text" id="llm-model" value="gpt-4o">
+                                        </div>
+                                        <div class="input-group">
+                                            <label for="llm-prompt">Custom Vision Prompt</label>
+                                            <textarea id="llm-prompt" placeholder="Optional: Describe this image in detail…"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            </details>
+
+                            <hr class="divider">
+
+                            <!-- Azure Document Intelligence -->
+                            <details class="collapsible-section" id="docintel-section">
+                                <summary class="section-title">
+                                    <span class="section-title-inner">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                                        Azure Document Intelligence
+                                    </span>
+                                    <svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                </summary>
+                                <div class="section-content">
+                                    <div class="option-row">
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" id="docintel-enabled" name="docintel_enabled">
+                                            <span class="slider"></span>
+                                        </label>
+                                        <div class="option-label">
+                                            <span class="title">Use Document Intelligence</span>
+                                            <span class="desc">Cloud-based premium PDF layout extraction</span>
+                                        </div>
+                                    </div>
+                                    <div class="docintel-inputs hidden-inputs" id="docintel-inputs-container">
+                                        <div class="input-group">
+                                            <label for="docintel-endpoint">Endpoint URI</label>
+                                            <input type="text" id="docintel-endpoint" placeholder="https://&lt;resource&gt;.cognitiveservices.azure.com/">
+                                        </div>
+                                        <div class="input-group">
+                                            <label for="docintel-credential">API Key / Credential</label>
+                                            <input type="password" id="docintel-credential" placeholder="Azure Cognitive Services Key">
+                                        </div>
+                                    </div>
+                                </div>
+                            </details>
+
+                            <hr class="divider">
+
+                            <!-- Azure Content Understanding -->
+                            <details class="collapsible-section" id="cu-section">
+                                <summary class="section-title">
+                                    <span class="section-title-inner">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                                        Azure Content Understanding
+                                    </span>
+                                    <svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                </summary>
+                                <div class="section-content">
+                                    <div class="option-row">
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" id="cu-enabled" name="cu_enabled">
+                                            <span class="slider"></span>
+                                        </label>
+                                        <div class="option-label">
+                                            <span class="title">Use Content Understanding</span>
+                                            <span class="desc">Advanced multimodal field extraction &amp; structured front matter</span>
+                                        </div>
+                                    </div>
+                                    <div class="cu-inputs hidden-inputs" id="cu-inputs-container">
+                                        <div class="input-group">
+                                            <label for="cu-endpoint">Endpoint URI</label>
+                                            <input type="text" id="cu-endpoint" placeholder="https://&lt;resource&gt;.cognitiveservices.azure.com/">
+                                        </div>
+                                        <div class="input-group">
+                                            <label for="cu-credential">API Key / Credential</label>
+                                            <input type="password" id="cu-credential" placeholder="Azure Cognitive Services Key">
+                                        </div>
+                                        <div class="input-group">
+                                            <label for="cu-analyzer-id">Analyzer ID (Optional)</label>
+                                            <input type="text" id="cu-analyzer-id" placeholder="e.g. prebuilt-documentSearch">
+                                        </div>
+                                    </div>
+                                </div>
+                            </details>
+                        </div>
+
+                        <!-- Convert Button -->
+                        <button type="submit" id="convert-btn" class="btn-primary btn-convert" disabled>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                            <span>Convert to Markdown</span>
+                        </button>
+
+                    </form>
+                </div>
+
+                <!-- ═══════ MD-LAW MODE ═══════ -->
+                <div class="mode-panel" id="panel-law" style="display: none;">
+                    <div class="card law-card">
                         <div class="card-header">
-                            <h2>Options & Integrations</h2>
+                            <h2>⚖️ Parse Ukrainian Legislation</h2>
+                            <p class="card-subtitle">Fetch and convert laws from zakon.rada.gov.ua to Markdown</p>
                         </div>
-                        
-                        <!-- Plugins Toggle -->
-                        <div class="option-row">
-                            <label class="toggle-switch">
-                                <input type="checkbox" id="enable-plugins" name="enable_plugins">
-                                <span class="slider"></span>
-                            </label>
-                            <div class="option-label">
-                                <span class="title">Enable Plugins</span>
-                                <span class="desc">Enable 3rd-party community plugins</span>
+                        <div class="law-form-content">
+                            <div class="input-group">
+                                <label for="law-url-input">Law URL</label>
+                                <div class="url-input-wrapper">
+                                    <input type="url" id="law-url-input" placeholder="https://zakon.rada.gov.ua/laws/show/..." autocomplete="off">
+                                    <button type="button" id="law-paste-btn" class="btn-icon" title="Paste from clipboard">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                                    </button>
+                                </div>
+                                <span class="input-hint">Paste a link from zakon.rada.gov.ua/laws/show/…</span>
                             </div>
+                            <button type="button" id="law-parse-btn" class="btn-primary" disabled>
+                                <span class="btn-content">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    <span>Parse Law</span>
+                                </span>
+                            </button>
                         </div>
-
-                        <hr class="divider">
-
-                        <!-- Table Analysis Toggle -->
-                        <div class="option-row">
-                            <label class="toggle-switch">
-                                <input type="checkbox" id="table-analysis" name="table_analysis" checked>
-                                <span class="slider"></span>
-                            </label>
-                            <div class="option-label">
-                                <span class="title">Analyze & Convert Tables</span>
-                                <span class="desc">Convert tables in PDF and Word files into Markdown tables</span>
-                            </div>
-                        </div>
-
-                        <hr class="divider">
-
-                        <!-- LLM (AI Descriptions) Collapsible -->
-                        <details class="collapsible-section" id="llm-section">
-                            <summary class="section-title">
-                                <span>🤖 LLM (Image Description & OCR)</span>
-                                <span class="arrow">▼</span>
-                            </summary>
-                            <div class="section-content">
-                                <div class="option-row">
-                                    <label class="toggle-switch">
-                                        <input type="checkbox" id="llm-enabled" name="llm_enabled">
-                                        <span class="slider"></span>
-                                    </label>
-                                    <div class="option-label">
-                                        <span class="title">Enable LLM Vision / Transcription</span>
-                                        <span class="desc">Describe images and transcribe audio using LLMs</span>
-                                    </div>
-                                </div>
-                                <div class="llm-inputs hidden-inputs" id="llm-inputs-container">
-                                    <div class="input-group">
-                                        <label for="llm-api-key">OpenAI API Key</label>
-                                        <input type="password" id="llm-api-key" placeholder="sk-proj-...">
-                                    </div>
-                                    <div class="input-group">
-                                        <label for="llm-model">Model</label>
-                                        <input type="text" id="llm-model" value="gpt-4o">
-                                    </div>
-                                    <div class="input-group">
-                                        <label for="llm-prompt">Custom Vision Prompt</label>
-                                        <textarea id="llm-prompt" placeholder="Optional. E.g. Describe this image in detail..."></textarea>
-                                    </div>
-                                </div>
-                            </div>
-                        </details>
-
-                        <hr class="divider">
-
-                        <!-- Azure Document Intelligence Collapsible -->
-                        <details class="collapsible-section" id="docintel-section">
-                            <summary class="section-title">
-                                <span>☁️ Azure Document Intelligence</span>
-                                <span class="arrow">▼</span>
-                            </summary>
-                            <div class="section-content">
-                                <div class="option-row">
-                                    <label class="toggle-switch">
-                                        <input type="checkbox" id="docintel-enabled" name="docintel_enabled">
-                                        <span class="slider"></span>
-                                    </label>
-                                    <div class="option-label">
-                                        <span class="title">Use Document Intelligence</span>
-                                        <span class="desc">Cloud-based premium PDF layout extraction</span>
-                                    </div>
-                                </div>
-                                <div class="docintel-inputs hidden-inputs" id="docintel-inputs-container">
-                                    <div class="input-group">
-                                        <label for="docintel-endpoint">Endpoint URI</label>
-                                        <input type="text" id="docintel-endpoint" placeholder="https://<your-resource-name>.cognitiveservices.azure.com/">
-                                    </div>
-                                    <div class="input-group">
-                                        <label for="docintel-credential">API Key / Credential</label>
-                                        <input type="password" id="docintel-credential" placeholder="Azure Cognitive Services Key">
-                                    </div>
-                                </div>
-                            </div>
-                        </details>
-
-                        <hr class="divider">
-
-                        <!-- Azure Content Understanding Collapsible -->
-                        <details class="collapsible-section" id="cu-section">
-                            <summary class="section-title">
-                                <span>🧠 Azure Content Understanding</span>
-                                <span class="arrow">▼</span>
-                            </summary>
-                            <div class="section-content">
-                                <div class="option-row">
-                                    <label class="toggle-switch">
-                                        <input type="checkbox" id="cu-enabled" name="cu_enabled">
-                                        <span class="slider"></span>
-                                    </label>
-                                    <div class="option-label">
-                                        <span class="title">Use Content Understanding</span>
-                                        <span class="desc">Advanced multimodal field extraction & structured front matter</span>
-                                    </div>
-                                </div>
-                                <div class="cu-inputs hidden-inputs" id="cu-inputs-container">
-                                    <div class="input-group">
-                                        <label for="cu-endpoint">Endpoint URI</label>
-                                        <input type="text" id="cu-endpoint" placeholder="https://<your-resource-name>.cognitiveservices.azure.com/">
-                                    </div>
-                                    <div class="input-group">
-                                        <label for="cu-credential">API Key / Credential</label>
-                                        <input type="password" id="cu-credential" placeholder="Azure Cognitive Services Key">
-                                    </div>
-                                    <div class="input-group">
-                                        <label for="cu-analyzer-id">Analyzer ID (Optional)</label>
-                                        <input type="text" id="cu-analyzer-id" placeholder="e.g. prebuilt-documentSearch or custom-invoice-analyzer">
-                                    </div>
-                                </div>
-                        </details>
                     </div>
 
-                    <!-- Submit Button -->
-                    <button type="submit" id="convert-btn" class="btn-primary" disabled>
-                        <span>Convert to Markdown</span>
-                    </button>
-                </form>
+                    <div class="card law-result-card" id="law-result-card" style="display: none;">
+                        <div class="law-result-header">
+                            <span class="law-result-icon">✅</span>
+                            <div class="law-result-info">
+                                <span class="law-result-title" id="law-result-title">—</span>
+                                <span class="law-result-meta" id="law-result-meta">—</span>
+                            </div>
+                        </div>
+                        <div class="law-result-actions">
+                            <button type="button" id="law-copy-md-btn" class="btn-secondary">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                Copy MD
+                            </button>
+                            <button type="button" id="law-download-md-btn" class="btn-secondary btn-download">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Download
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══════ MD-FILE-BASE MODE ═══════ -->
+                <div class="mode-panel" id="panel-filebase" style="display: none;">
+                    <div class="card filebase-card">
+                        <div class="card-header">
+                            <h2>📁 File Browser &amp; Save</h2>
+                            <p class="card-subtitle">Browse local folders and save Markdown files</p>
+                        </div>
+                        <div class="filebase-content">
+                            <div class="fb-path-bar">
+                                <button type="button" id="fb-drives-btn" class="btn-icon" title="Go to drives">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                                </button>
+                                <div class="fb-breadcrumb" id="fb-breadcrumb">
+                                    <span class="fb-crumb">Select a location…</span>
+                                </div>
+                            </div>
+                            <div class="fb-listing" id="fb-listing">
+                                <div class="fb-empty-state">
+                                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                    <p>Click the monitor icon to browse drives</p>
+                                </div>
+                            </div>
+                            <div class="fb-save-controls" id="fb-save-controls">
+                                <div class="input-group">
+                                    <label for="fb-filename">Filename</label>
+                                    <input type="text" id="fb-filename" placeholder="document.md" value="">
+                                </div>
+                                <div class="fb-save-row">
+                                    <label class="toggle-switch toggle-sm">
+                                        <input type="checkbox" id="fb-overwrite" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                    <span class="fb-overwrite-label">Overwrite if exists</span>
+                                </div>
+                                <button type="button" id="fb-save-btn" class="btn-primary" disabled>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                    <span>Save to This Folder</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══════ LAW + FILEBASE COMBO MODE ═══════ -->
+                <div class="mode-panel" id="panel-combo" style="display: none;">
+                    <div class="card law-card combo-law-card">
+                        <div class="card-header">
+                            <h2>⚖️ Parse Law</h2>
+                        </div>
+                        <div class="law-form-content">
+                            <div class="input-group">
+                                <label for="combo-law-url">Law URL</label>
+                                <div class="url-input-wrapper">
+                                    <input type="url" id="combo-law-url" placeholder="https://zakon.rada.gov.ua/laws/show/..." autocomplete="off">
+                                    <button type="button" id="combo-paste-btn" class="btn-icon" title="Paste">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="button" id="combo-parse-btn" class="btn-primary" disabled>
+                                <span>⚖️ Parse Law</span>
+                            </button>
+                            <div class="combo-law-result" id="combo-law-result" style="display:none;">
+                                <span class="law-result-icon">✅</span>
+                                <span class="combo-law-title" id="combo-law-title">—</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card filebase-card combo-filebase-card">
+                        <div class="card-header">
+                            <h2>📁 Save Location</h2>
+                        </div>
+                        <div class="filebase-content">
+                            <div class="fb-path-bar">
+                                <button type="button" id="combo-drives-btn" class="btn-icon" title="Go to drives">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                                </button>
+                                <div class="fb-breadcrumb" id="combo-breadcrumb">
+                                    <span class="fb-crumb">Select a folder…</span>
+                                </div>
+                            </div>
+                            <div class="fb-listing fb-listing-compact" id="combo-listing">
+                                <div class="fb-empty-state">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                    <p>Click the monitor icon to browse</p>
+                                </div>
+                            </div>
+                            <div class="fb-save-controls">
+                                <div class="input-group">
+                                    <label for="combo-filename">Filename</label>
+                                    <input type="text" id="combo-filename" placeholder="law.md" value="">
+                                </div>
+                                <div class="fb-save-row">
+                                    <label class="toggle-switch toggle-sm">
+                                        <input type="checkbox" id="combo-overwrite" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                    <span class="fb-overwrite-label">Overwrite if exists</span>
+                                </div>
+                                <button type="button" id="combo-save-btn" class="btn-primary" disabled>
+                                    <span>⚖️💾 Parse &amp; Save</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
             </section>
 
-            <!-- Right Side: Live Preview & Actions -->
+            <!-- RIGHT: Preview Pane -->
             <section class="preview-pane">
                 <div class="card preview-card">
-                    <!-- Tab Headers / Control Bar -->
+
+                    <!-- Tabs + Action Bar -->
                     <div class="preview-header">
                         <div class="tabs">
-                            <button type="button" class="tab-btn active" data-tab="rendered">Preview</button>
-                            <button type="button" class="tab-btn" data-tab="raw">Raw Markdown</button>
+                            <button type="button" class="tab-btn active" data-tab="rendered">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                Preview
+                            </button>
+                            <button type="button" class="tab-btn" data-tab="raw">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                                Raw Markdown
+                            </button>
                         </div>
                         <div class="action-buttons">
                             <button type="button" id="copy-btn" class="btn-secondary" title="Copy markdown to clipboard" disabled>
-                                📋 Copy
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                Copy
                             </button>
                             <button type="button" id="download-btn" class="btn-secondary btn-download" title="Download markdown file" disabled>
-                                💾 Download
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>Download MD</span>
+                            </button>
+                            <button type="button" id="download-zip-btn" class="btn-secondary" title="Download markdown with figures as ZIP" disabled>
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                                <span>MD + Figures</span>
                             </button>
                         </div>
                     </div>
 
                     <!-- Tab Contents -->
                     <div class="preview-body">
+
                         <!-- Idle State -->
                         <div class="idle-state" id="idle-state">
-                            <div class="idle-graphic">⚡</div>
+                            <div class="idle-graphic">
+                                <svg viewBox="0 0 80 80" fill="none">
+                                    <circle cx="40" cy="40" r="38" stroke="url(#idleGrad)" stroke-width="1.5" stroke-dasharray="6 4"/>
+                                    <path d="M26 28h28M26 36h20M26 44h24M26 52h16" stroke="url(#idleGrad)" stroke-width="2" stroke-linecap="round"/>
+                                    <defs>
+                                        <linearGradient id="idleGrad" x1="0" y1="0" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+                                            <stop stop-color="#7c6aff"/>
+                                            <stop offset="1" stop-color="#06b6d4"/>
+                                        </linearGradient>
+                                    </defs>
+                                </svg>
+                            </div>
                             <h3>Ready to Convert</h3>
-                            <p>Upload a document and click "Convert to Markdown" to view results here.</p>
+                            <p>Drop a document and click <strong>"Convert to Markdown"</strong> to see the result here.</p>
+                            <div class="idle-chips">
+                                <span class="idle-chip">📄 PDF</span>
+                                <span class="idle-chip">📝 DOCX</span>
+                                <span class="idle-chip">📊 XLSX</span>
+                                <span class="idle-chip">📑 PPTX</span>
+                                <span class="idle-chip">🌐 HTML</span>
+                                <span class="idle-chip">🖼 Images</span>
+                            </div>
                         </div>
 
                         <!-- Loading State -->
                         <div class="loading-state" id="loading-state" style="display: none;">
-                            <div class="spinner"></div>
-                            <h3>Converting Document...</h3>
-                            <p>This may take a moment depending on the file size and enabled AI engines.</p>
+                            <div class="spinner-wrap">
+                                <div class="spinner-ring ring-outer"></div>
+                                <div class="spinner-ring ring-inner"></div>
+                                <div class="spinner-dot"></div>
+                            </div>
+                            <h3>Converting Document…</h3>
+                            <p id="loading-progress-text">Processing your file, please wait…</p>
+                            <div class="progress-bar-wrap" id="progress-bar-wrap" style="display: none;">
+                                <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+                            </div>
                         </div>
 
                         <!-- Error State -->
                         <div class="error-state" id="error-state" style="display: none;">
-                            <div class="error-icon">⚠️</div>
+                            <div class="error-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="12" y1="8" x2="12" y2="12"/>
+                                    <circle cx="12" cy="16" r="0.5" fill="currentColor"/>
+                                </svg>
+                            </div>
                             <h3>Conversion Failed</h3>
                             <p id="error-msg">An unexpected error occurred during processing.</p>
                         </div>
@@ -251,23 +510,26 @@
                         <div class="tab-content" id="tab-raw" style="display: none;">
                             <pre><code class="language-markdown" id="raw-content"></code></pre>
                         </div>
+
                     </div>
                 </div>
             </section>
+
         </main>
     </div>
 
-    <!-- Scripts -->
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <!-- Third-party scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-    
-    <!-- Client-side Document Conversion CDNs -->
     <script src="https://unpkg.com/turndown/dist/turndown.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    
+
     <script src="index.js"></script>
 </body>
 </html>
