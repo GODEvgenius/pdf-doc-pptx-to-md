@@ -3,8 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>MarkItDown — Universal Document to Markdown Converter</title>
-    <meta name="description" content="Convert PDF, Word, Excel, PPTX, HTML and more to clean Markdown for LLMs. Fast client-side processing — your files never leave your browser.">
+    <meta name="description" content="Convert PDF, Word, Excel, PPTX, HTML and more to clean Markdown for LLMs. Local processing by default, with optional cloud services for images, audio, and document extraction.">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +17,7 @@
     <!-- Highlight.js theme -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 
-    <link rel="stylesheet" href="index.css">
+    <link rel="stylesheet" href="index.css?v=10">
 </head>
 <body>
     <!-- Animated background blobs -->
@@ -46,29 +49,24 @@
                 </div>
                 <div class="header-badge">
                     <span class="status-dot"></span>
-                    <span>Client-Side</span>
+                    <span id="processing-mode" aria-live="polite">Local processing</span>
                 </div>
             </div>
         </header>
 
         <!-- ───── MODE NAVIGATION ───── -->
         <nav class="mode-nav" id="mode-nav" aria-label="Conversion mode">
-            <button type="button" class="mode-tab active" data-mode="convert" id="mode-convert-btn">
+            <button type="button" class="mode-tab active" data-mode="convert" id="mode-convert-btn" aria-label="Single file">
                 <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                <span class="mode-label">File Convert</span>
+                <span class="mode-label">Single file</span>
             </button>
-            <button type="button" class="mode-tab" data-mode="law" id="mode-law-btn">
+            <button type="button" class="mode-tab" data-mode="batch" id="mode-batch-btn" title="Convert up to 20 PDF or Word files" aria-label="Batch convert">
+                <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/><path d="M12 2h5l4 4v8a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M17 2v4h4"/></svg>
+                <span class="mode-label">Batch convert</span>
+            </button>
+            <button type="button" class="mode-tab" data-mode="law" id="mode-law-btn" aria-label="Ukrainian laws">
                 <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="3" cy="6" r="1" fill="currentColor"/><circle cx="3" cy="12" r="1" fill="currentColor"/><circle cx="3" cy="18" r="1" fill="currentColor"/></svg>
-                <span class="mode-label">MD-Law</span>
-            </button>
-            <button type="button" class="mode-tab" data-mode="filebase" id="mode-filebase-btn">
-                <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                <span class="mode-label">MD-File-Base</span>
-            </button>
-            <div class="mode-combo-divider"></div>
-            <button type="button" class="mode-tab mode-combo" data-mode="law+filebase" id="mode-combo-btn" title="Parse law &amp; save to folder">
-                <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><path d="M3 17l2 2 4-4"/></svg>
-                <span class="mode-label">Law + Save</span>
+                <span class="mode-label">Ukrainian laws</span>
             </button>
         </nav>
 
@@ -80,12 +78,12 @@
 
                 <!-- ═══════ FILE CONVERT MODE ═══════ -->
                 <div class="mode-panel" id="panel-convert">
-                    <form id="convert-form" onsubmit="return false;">
+                    <form id="convert-form">
 
                         <!-- Drop Zone Card -->
                         <div class="card upload-card">
                             <div class="drop-zone" id="drop-zone">
-                                <input type="file" id="file-input" name="file" aria-label="Upload file" required>
+                                <input type="file" id="file-input" name="file" aria-label="Upload file" tabindex="-1">
                                 <div class="drop-zone-content">
                                     <div class="upload-icon-wrap">
                                         <svg class="upload-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -96,7 +94,7 @@
                                     </div>
                                     <h3>Drop your document here</h3>
                                     <p>PDF, Word, Excel, PPTX, HTML, Images, Audio &amp; more</p>
-                                    <span class="btn-browse">Browse Files</span>
+                                    <button type="button" class="btn-browse" id="browse-file-btn">Browse Files</button>
                                 </div>
                             </div>
 
@@ -114,16 +112,22 @@
                             </div>
                         </div>
 
+                        <div class="conversion-actions">
+                            <button type="submit" id="convert-btn" class="btn-primary btn-convert" disabled>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                            <span>Convert to Markdown</span>
+                        </button>
+                            <button type="button" id="cancel-convert-btn" class="btn-secondary" hidden>Cancel</button>
+                        </div>
+                        <p class="processing-note" id="processing-note" role="status">Your document is processed in this browser.</p>
                         <!-- Options Card -->
-                        <div class="card options-card">
-                            <div class="card-header">
-                                <h2>Options &amp; Integrations</h2>
-                            </div>
+                        <details class="card options-card advanced-options" id="single-advanced">
+                            <summary class="card-header">Advanced options <span>Formatting &amp; optional cloud services</span></summary>
 
                             <!-- Table Analysis Toggle -->
                             <div class="option-row">
                                 <label class="toggle-switch">
-                                    <input type="checkbox" id="table-analysis" name="table_analysis" checked>
+                                    <input type="checkbox" id="table-analysis" name="table_analysis" checked aria-label="Analyze and Convert Tables">
                                     <span class="slider"></span>
                                 </label>
                                 <div class="option-label">
@@ -134,19 +138,77 @@
 
                             <hr class="divider">
 
+                            <!-- Paragraph Normalization Toggle -->
+                            <div class="option-row">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="normalize-paragraphs" name="normalize_paragraphs" checked aria-label="Normalize Paragraphs">
+                                    <span class="slider"></span>
+                                </label>
+                                <div class="option-label">
+                                    <span class="title">Normalize Paragraphs</span>
+                                    <span class="desc">Join broken lines within paragraphs into proper text blocks</span>
+                                </div>
+                            </div>
+
+                            <!-- Separator Detection Toggle -->
+                            <div class="option-row">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="detect-separators" name="detect_separators" checked aria-label="Detect Section Separators">
+                                    <span class="slider"></span>
+                                </label>
+                                <div class="option-label">
+                                    <span class="title">Detect Section Separators</span>
+                                    <span class="desc">Recognize —, ---, and similar separators as section breaks</span>
+                                </div>
+                            </div>
+
+                            <!-- Header / Footer Removal Toggle -->
+                            <div class="option-row">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="remove-artifacts" name="remove_artifacts" checked aria-label="Remove Headers and Footers">
+                                    <span class="slider"></span>
+                                </label>
+                                <div class="option-label">
+                                    <span class="title">Remove Headers &amp; Footers</span>
+                                    <span class="desc">Strip page numbers and repeated header/footer lines from each page</span>
+                                </div>
+                            </div>
+
+                            <!-- Page Separator Toggle -->
+                            <div class="option-row">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="keep-page-separators" name="keep_page_separators" aria-label="Keep Page Separators">
+                                    <span class="slider"></span>
+                                </label>
+                                <div class="option-label">
+                                    <span class="title">Keep Page Separators</span>
+                                    <span class="desc">Include <!-- page N --> markers between pages (otherwise pages are merged)</span>
+                                </div>
+                            </div>
+
+                            <div class="option-row pdf-password-row" id="pdf-password-row" hidden>
+                                <div class="input-group">
+                                    <label for="pdf-password">PDF password</label>
+                                    <input type="password" id="pdf-password" name="pdf_password" autocomplete="off" aria-label="PDF password">
+                                    <span class="desc">Used only for this conversion. It is not saved.</span>
+                                </div>
+                            </div>
+
+                            <hr class="divider">
+
                             <!-- LLM Collapsible -->
                             <details class="collapsible-section" id="llm-section">
                                 <summary class="section-title">
                                     <span class="section-title-inner">
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                                        LLM (Image Description &amp; OCR)
+                                        AI image descriptions &amp; audio
                                     </span>
                                     <svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
                                 </summary>
                                 <div class="section-content">
                                     <div class="option-row">
                                         <label class="toggle-switch">
-                                            <input type="checkbox" id="llm-enabled" name="llm_enabled">
+                                            <input type="checkbox" id="llm-enabled" name="llm_enabled" aria-label="Enable LLM Vision / Transcription">
                                             <span class="slider"></span>
                                         </label>
                                         <div class="option-label">
@@ -185,7 +247,7 @@
                                 <div class="section-content">
                                     <div class="option-row">
                                         <label class="toggle-switch">
-                                            <input type="checkbox" id="docintel-enabled" name="docintel_enabled">
+                                            <input type="checkbox" id="docintel-enabled" name="docintel_enabled" aria-label="Use Document Intelligence">
                                             <span class="slider"></span>
                                         </label>
                                         <div class="option-label">
@@ -220,7 +282,7 @@
                                 <div class="section-content">
                                     <div class="option-row">
                                         <label class="toggle-switch">
-                                            <input type="checkbox" id="cu-enabled" name="cu_enabled">
+                                            <input type="checkbox" id="cu-enabled" name="cu_enabled" aria-label="Use Content Understanding">
                                             <span class="slider"></span>
                                         </label>
                                         <div class="option-label">
@@ -244,14 +306,75 @@
                                     </div>
                                 </div>
                             </details>
+                        </details>
+
+
+
+                    </form>
+                </div>
+
+                <!-- ═══════ MULTI-FILE MODE ═══════ -->
+                <div class="mode-panel" id="panel-batch" style="display: none;">
+                    <form id="batch-form" class="batch-form">
+                        <div class="card upload-card">
+                            <div class="drop-zone" id="batch-drop-zone" aria-label="Add PDF or Word files" aria-describedby="batch-upload-help">
+                                <input type="file" id="batch-file-input" accept=".pdf,.docx" multiple tabindex="-1" aria-label="Upload PDF or Word files">
+                                <div class="drop-zone-content">
+                                    <div class="upload-icon-wrap">
+                                        <svg class="upload-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                    </div>
+                                    <h3>Drop multiple documents here</h3>
+                                    <p id="batch-upload-help">Up to 20 PDF or Word (.docx) files</p>
+                                    <button type="button" class="btn-browse" id="batch-browse-btn">Browse Files</button>
+                                </div>
+                            </div>
+                        </div>
+                        <p id="batch-upload-message" class="batch-upload-message" role="status" hidden></p>
+
+                        <div class="batch-output-option">
+                            <label for="batch-include-figures"><input type="checkbox" id="batch-include-figures"> Include figures</label>
+                            <p class="batch-note">Off: text-only Markdown files. On: one folder per paper, containing its Markdown and figures.</p>
                         </div>
 
-                        <!-- Convert Button -->
-                        <button type="submit" id="convert-btn" class="btn-primary btn-convert" disabled>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                            <span>Convert to Markdown</span>
-                        </button>
+                        <div class="batch-primary-actions conversion-actions">
+                            <span id="batch-selection-count" class="batch-selection-count">0 / 20 files</span>
+                            <button type="submit" id="batch-convert-btn" class="btn-primary" disabled>
+                                <span>Convert files</span>
+                            </button>
+                            <button type="button" id="batch-cancel-btn" class="btn-secondary" hidden>Cancel</button>
+                            <button type="button" id="batch-retry-btn" class="btn-secondary" hidden>Retry failed</button>
+                        </div>
+                        <details class="card options-card advanced-options" id="batch-advanced">
+                            <summary class="card-header">Advanced options <span>Applied to files you convert next</span></summary>
+                            <div class="option-row">
+                                <label class="toggle-switch"><input type="checkbox" id="batch-table-analysis" checked aria-label="Convert tables in all files"><span class="slider"></span></label>
+                                <div class="option-label"><span class="title">Analyze &amp; Convert Tables</span><span class="desc">Preserve PDF and Word tables as Markdown</span></div>
+                            </div>
+                            <div class="option-row">
+                                <label class="toggle-switch"><input type="checkbox" id="batch-normalize-paragraphs" checked aria-label="Normalize paragraphs in all files"><span class="slider"></span></label>
+                                <div class="option-label"><span class="title">Normalize Paragraphs</span><span class="desc">Join broken lines within paragraphs</span></div>
+                            </div>
+                            <div class="option-row">
+                                <label class="toggle-switch"><input type="checkbox" id="batch-detect-separators" checked aria-label="Detect section separators in all files"><span class="slider"></span></label>
+                                <div class="option-label"><span class="title">Detect Section Separators</span><span class="desc">Recognize separators as section breaks</span></div>
+                            </div>
+                            <div class="option-row">
+                                <label class="toggle-switch"><input type="checkbox" id="batch-remove-artifacts" checked aria-label="Remove PDF headers and footers in all files"><span class="slider"></span></label>
+                                <div class="option-label"><span class="title">Remove Headers &amp; Footers</span><span class="desc">Strip page numbers and repeated PDF headers</span></div>
+                            </div>
+                            <div class="option-row">
+                                <label class="toggle-switch"><input type="checkbox" id="batch-keep-page-separators" aria-label="Keep PDF page separators in all files"><span class="slider"></span></label>
+                                <div class="option-label"><span class="title">Keep Page Separators</span><span class="desc">Include page markers between PDF pages</span></div>
+                            </div>
+                            <hr class="divider">
+                            <div class="input-group batch-password-group">
+                                <label for="batch-pdf-password">PDF password (optional)</label>
+                                <input type="password" id="batch-pdf-password" autocomplete="off" aria-describedby="batch-password-help">
+                                <span class="desc" id="batch-password-help">Used for protected PDFs in this batch. Not saved.</span>
+                            </div>
+                        </details>
 
+                        <p class="batch-note">Files are processed in your browser. PDFs need a text layer; scanned pages require OCR.</p>
                     </form>
                 </div>
 
@@ -266,12 +389,12 @@
                             <div class="input-group">
                                 <label for="law-url-input">Law URL</label>
                                 <div class="url-input-wrapper">
-                                    <input type="url" id="law-url-input" placeholder="https://zakon.rada.gov.ua/laws/show/..." autocomplete="off">
+                                    <input type="url" id="law-url-input" placeholder="https://zakon.rada.gov.ua/…" autocomplete="off">
                                     <button type="button" id="law-paste-btn" class="btn-icon" title="Paste from clipboard">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
                                     </button>
                                 </div>
-                                <span class="input-hint">Paste a link from zakon.rada.gov.ua/laws/show/…</span>
+                                <span class="input-hint">Paste any link from zakon.rada.gov.ua</span>
                             </div>
                             <button type="button" id="law-parse-btn" class="btn-primary" disabled>
                                 <span class="btn-content">
@@ -279,6 +402,7 @@
                                     <span>Parse Law</span>
                                 </span>
                             </button>
+                            <button type="button" id="law-cancel-btn" class="btn-secondary" hidden>Cancel</button>
                         </div>
                     </div>
 
@@ -290,134 +414,18 @@
                                 <span class="law-result-meta" id="law-result-meta">—</span>
                             </div>
                         </div>
-                        <div class="law-result-actions">
-                            <button type="button" id="law-copy-md-btn" class="btn-secondary">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                                Copy MD
-                            </button>
-                            <button type="button" id="law-download-md-btn" class="btn-secondary btn-download">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                                Download
-                            </button>
-                        </div>
-                    </div>
-                </div>
 
-                <!-- ═══════ MD-FILE-BASE MODE ═══════ -->
-                <div class="mode-panel" id="panel-filebase" style="display: none;">
-                    <div class="card filebase-card">
-                        <div class="card-header">
-                            <h2>📁 File Browser &amp; Save</h2>
-                            <p class="card-subtitle">Browse local folders and save Markdown files</p>
-                        </div>
-                        <div class="filebase-content">
-                            <div class="fb-path-bar">
-                                <button type="button" id="fb-drives-btn" class="btn-icon" title="Go to drives">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-                                </button>
-                                <div class="fb-breadcrumb" id="fb-breadcrumb">
-                                    <span class="fb-crumb">Select a location…</span>
-                                </div>
-                            </div>
-                            <div class="fb-listing" id="fb-listing">
-                                <div class="fb-empty-state">
-                                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                                    <p>Click the monitor icon to browse drives</p>
-                                </div>
-                            </div>
-                            <div class="fb-save-controls" id="fb-save-controls">
-                                <div class="input-group">
-                                    <label for="fb-filename">Filename</label>
-                                    <input type="text" id="fb-filename" placeholder="document.md" value="">
-                                </div>
-                                <div class="fb-save-row">
-                                    <label class="toggle-switch toggle-sm">
-                                        <input type="checkbox" id="fb-overwrite" checked>
-                                        <span class="slider"></span>
-                                    </label>
-                                    <span class="fb-overwrite-label">Overwrite if exists</span>
-                                </div>
-                                <button type="button" id="fb-save-btn" class="btn-primary" disabled>
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                                    <span>Save to This Folder</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ═══════ LAW + FILEBASE COMBO MODE ═══════ -->
-                <div class="mode-panel" id="panel-combo" style="display: none;">
-                    <div class="card law-card combo-law-card">
-                        <div class="card-header">
-                            <h2>⚖️ Parse Law</h2>
-                        </div>
-                        <div class="law-form-content">
-                            <div class="input-group">
-                                <label for="combo-law-url">Law URL</label>
-                                <div class="url-input-wrapper">
-                                    <input type="url" id="combo-law-url" placeholder="https://zakon.rada.gov.ua/laws/show/..." autocomplete="off">
-                                    <button type="button" id="combo-paste-btn" class="btn-icon" title="Paste">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
-                                    </button>
-                                </div>
-                            </div>
-                            <button type="button" id="combo-parse-btn" class="btn-primary" disabled>
-                                <span>⚖️ Parse Law</span>
-                            </button>
-                            <div class="combo-law-result" id="combo-law-result" style="display:none;">
-                                <span class="law-result-icon">✅</span>
-                                <span class="combo-law-title" id="combo-law-title">—</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card filebase-card combo-filebase-card">
-                        <div class="card-header">
-                            <h2>📁 Save Location</h2>
-                        </div>
-                        <div class="filebase-content">
-                            <div class="fb-path-bar">
-                                <button type="button" id="combo-drives-btn" class="btn-icon" title="Go to drives">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-                                </button>
-                                <div class="fb-breadcrumb" id="combo-breadcrumb">
-                                    <span class="fb-crumb">Select a folder…</span>
-                                </div>
-                            </div>
-                            <div class="fb-listing fb-listing-compact" id="combo-listing">
-                                <div class="fb-empty-state">
-                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                                    <p>Click the monitor icon to browse</p>
-                                </div>
-                            </div>
-                            <div class="fb-save-controls">
-                                <div class="input-group">
-                                    <label for="combo-filename">Filename</label>
-                                    <input type="text" id="combo-filename" placeholder="law.md" value="">
-                                </div>
-                                <div class="fb-save-row">
-                                    <label class="toggle-switch toggle-sm">
-                                        <input type="checkbox" id="combo-overwrite" checked>
-                                        <span class="slider"></span>
-                                    </label>
-                                    <span class="fb-overwrite-label">Overwrite if exists</span>
-                                </div>
-                                <button type="button" id="combo-save-btn" class="btn-primary" disabled>
-                                    <span>⚖️💾 Parse &amp; Save</span>
-                                </button>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
             </section>
 
             <!-- RIGHT: Preview Pane -->
-            <section class="preview-pane">
+            <section class="preview-pane" id="document-preview-pane">
                 <div class="card preview-card">
 
                     <!-- Tabs + Action Bar -->
+                    <div class="result-heading"><span id="result-file-name">Markdown output</span></div>
                     <div class="preview-header">
                         <div class="tabs">
                             <button type="button" class="tab-btn active" data-tab="rendered">
@@ -430,6 +438,7 @@
                             </button>
                         </div>
                         <div class="action-buttons">
+                            <button type="button" id="save-folder-btn" class="btn-secondary" disabled>Save to folder</button>
                             <button type="button" id="copy-btn" class="btn-secondary" title="Copy markdown to clipboard" disabled>
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                                 Copy
@@ -499,6 +508,9 @@
                             </div>
                             <h3>Conversion Failed</h3>
                             <p id="error-msg">An unexpected error occurred during processing.</p>
+                            <p id="error-alt" hidden>
+                                <a id="error-alt-link" href="https://cloud.eu.llamaindex.ai/" target="_blank" rel="noopener noreferrer">Process this picture in LlamaIndex Cloud</a>
+                            </p>
                         </div>
 
                         <!-- Rendered Markdown Tab -->
@@ -515,6 +527,36 @@
                 </div>
             </section>
 
+            <section class="batch-results-pane" id="batch-results-pane" aria-label="Multi-file conversion results" hidden>
+                <div class="card batch-results-card">
+                    <div class="card-header batch-results-header">
+                        <div>
+                            <h2>Documents</h2>
+                            <p class="card-subtitle" id="batch-file-count">0 / 20 files</p>
+                        </div>
+                        <button type="button" id="batch-clear-btn" class="btn-secondary" disabled>Clear all</button>
+                    </div>
+                    <div class="batch-summary">
+                        <p id="batch-progress-text" role="status" aria-live="polite">Add PDF or Word files to get started.</p>
+                        <progress id="batch-progress" class="batch-progress" max="100" value="0" aria-label="Batch conversion progress" hidden></progress>
+                    </div>
+                    <div class="batch-empty-state" id="batch-empty-state">
+                        <span aria-hidden="true">📚</span>
+                        <h3>One batch, one ZIP</h3>
+                        <p>Each document becomes its own .md file. Add up to 20 files, convert, then download them together.</p>
+                    </div>
+                    <ul class="batch-file-list" id="batch-file-list" aria-label="Selected documents"></ul>
+                    <div class="batch-download-area">
+                        <button type="button" id="batch-save-folder-btn" class="btn-secondary" disabled>Save ZIP to folder</button>
+                        <button type="button" id="batch-download-btn" class="btn-primary" disabled>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span id="batch-download-label">Download Markdown ZIP</span>
+                        </button>
+                        <p class="batch-note">The ZIP includes successfully converted files. Any failed documents are marked above.</p>
+                    </div>
+                </div>
+            </section>
+
         </main>
     </div>
 
@@ -523,6 +565,7 @@
 
     <!-- Third-party scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <script src="https://unpkg.com/turndown/dist/turndown.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
@@ -530,6 +573,10 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
-    <script src="index.js"></script>
+    <script src="converters.js?v=2"></script>
+    <script src="laws.js?v=2"></script>
+    <script src="exports.js?v=2"></script>
+    <script src="batch.js?v=3"></script>
+    <script src="index.js?v=16"></script>
 </body>
 </html>
